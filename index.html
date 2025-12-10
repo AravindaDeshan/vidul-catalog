@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Item Catalog with Firebase</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-analytics.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #4361ee;
+            --primary-dark: #3a56d4;
+            --secondary: #7209b7;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+            --success: #4cc9f0;
+            --danger: #f72585;
+            --warning: #f8961e;
+            --border-radius: 12px;
+            --box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--dark);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 25px;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        header h1 {
+            font-size: 3rem;
+            color: var(--primary);
+            margin-bottom: 10px;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            display: inline-block;
+        }
+
+        header p {
+            color: var(--gray);
+            font-size: 1.2rem;
+            max-width: 700px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 50px;
+        }
+
+        @media (max-width: 1000px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .section {
+            background-color: white;
+            border-radius: var(--border-radius);
+            padding: 35px;
+            box-shadow: var(--box-shadow);
+            animation: fadeInUp 0.8s ease;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+        }
+
+        .section:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .section-title {
+            font-size: 2rem;
+            color: var(--primary);
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .section-title i {
+            color: var(--secondary);
+            font-size: 1.8rem;
+        }
+
+        /* Form Styles */
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: var(--dark);
+            font-size: 1.1rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            transition: var(--transition);
+            background-color: #fafafa;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.2);
+            background-color: white;
+        }
+
+        textarea.form-control {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        /* Image Upload Styles */
+        .image-upload-container {
+            border: 2px dashed #c0c0c0;
+            border-radius: var(--border-radius);
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+            background-color: #fafafa;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .image-upload-container:hover {
+            border-color: var(--primary);
+            background-color: #f0f4ff;
+        }
+
+        .image-upload-container.dragover {
+            border-color: var(--success);
+            background-color: #f0fff4;
+            transform: scale(1.02);
+        }
+
+        .image-upload-icon {
+            font-size: 4rem;
+            color: var(--gray);
+            margin-bottom: 15px;
+            transition: var(--transition);
+        }
+
+        .image-upload-container:hover .image-upload-icon {
+            color: var(--primary);
+            transform: scale(1.1);
+        }
+
+        .image-upload-text h3 {
+            color: var(--dark);
+            margin-bottom: 8px;
+        }
+
+        .image-upload-text p {
+            color: var(--gray);
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+        }
+
+        .image-preview {
+            margin-top: 25px;
+            display: none;
+            text-align: center;
+        }
+
+        .image-preview img {
+            max-width: 100%;
+            max-height: 250px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            border: 3px solid white;
+        }
+
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: var(--border-radius);
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-3px);
+            box-shadow: 0 7px 15px rgba(67, 97, 238, 0.3);
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #e11570;
+            transform: translateY(-3px);
+            box-shadow: 0 7px 15px rgba(247, 37, 133, 0.3);
+        }
+
+        .btn-warning {
+            background-color: var(--warning);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background-color: #e6891e;
+            transform: translateY(-3px);
+            box-shadow: 0 7px 15px rgba(248, 150, 30, 0.3);
+        }
+
+        .btn-success {
+            background-color: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background-color: #3bb5d6;
+            transform: translateY(-3px);
+            box-shadow: 0 7px 15px rgba(76, 201, 240, 0.3);
+        }
+
+        .btn-secondary {
+            background-color: var(--gray);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background-color: #5a6268;
+            transform: translateY(-3px);
+        }
+
+        .form-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        /* Items List Styles */
+        .items-list {
+            margin-top: 25px;
+            max-height: 500px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .item-card {
+            background-color: white;
+            border-radius: var(--border-radius);
+            padding: 25px;
+            margin-bottom: 20px;
+            border-left: 6px solid var(--primary);
+            animation: slideInRight 0.5s ease;
+            transition: var(--transition);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .item-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(67, 97, 238, 0.03) 0%, rgba(114, 9, 183, 0.03) 100%);
+            z-index: 0;
+        }
+
+        .item-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .item-name {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            max-width: 70%;
+            word-break: break-word;
+        }
+
+        .item-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .item-image-container {
+            width: 100%;
+            height: 200px;
+            border-radius: var(--border-radius);
+            margin: 15px 0;
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .item-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: var(--transition);
+        }
+
+        .item-card:hover .item-image {
+            transform: scale(1.05);
+        }
+
+        .item-description {
+            color: var(--gray);
+            line-height: 1.7;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 1;
+            word-break: break-word;
+        }
+
+        .item-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Search Section Styles */
+        .search-container {
+            margin-bottom: 30px;
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-box input {
+            padding-right: 60px;
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--gray);
+            font-size: 1.3rem;
+        }
+
+        .search-results {
+            margin-top: 30px;
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: var(--border-radius);
+            padding: 30px;
+            text-align: center;
+            animation: fadeIn 0.8s ease;
+            display: none;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.05);
+        }
+
+        .result-card.active {
+            display: block;
+        }
+
+        .result-image-container {
+            width: 100%;
+            height: 300px;
+            border-radius: var(--border-radius);
+            margin: 20px 0;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .result-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 50px 20px;
+            color: var(--gray);
+            font-size: 1.1rem;
+            display: none;
+        }
+
+        .no-results.active {
+            display: block;
+        }
+
+        .no-results i {
+            font-size: 4rem;
+            color: var(--gray);
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .item-count {
+            display: inline-block;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            color: white;
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-size: 1rem;
+            margin-left: 15px;
+            font-weight: 600;
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50%;
+            border-top: 4px solid var(--primary);
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Connection Status */
+        .connection-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-left: 15px;
+            background-color: #f0f0f0;
+        }
+
+        .connection-status.connected {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .connection-status.disconnected {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-dot.connected {
+            background-color: #28a745;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.disconnected {
+            background-color: #dc3545;
+        }
+
+        /* Animations */
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .shake {
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: var(--gray);
+            font-size: 0.95rem;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 40px;
+        }
+
+        .notification {
+            position: fixed;
+            top: 25px;
+            right: 25px;
+            padding: 18px 25px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            z-index: 1000;
+            animation: fadeInDown 0.5s ease;
+            max-width: 400px;
+        }
+
+        .notification.success {
+            background-color: var(--success);
+            color: white;
+        }
+
+        .notification.danger {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        .notification.info {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .notification button {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 1.1rem;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(to bottom, var(--primary), var(--secondary));
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(to bottom, var(--primary-dark), #6209a5);
+        }
+
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 0.9rem;
+        }
+
+        .file-info {
+            margin-top: 10px;
+            font-size: 0.9rem;
+            color: var(--gray);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-database"></i> VBL Item Catalog</h1>
+            <p>Hello ..! </p>
+            <div id="connectionStatus" class="connection-status">
+                <span class="status-dot"></span>
+                <span id="statusText">Connecting to Database</span>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <!-- Input Item Section -->
+            <section class="section">
+                <h2 class="section-title">
+                    <i class="fas fa-upload"></i> Add New Item
+                    <span id="itemCount" class="item-count">0 items</span>
+                </h2>
+                
+                <form id="itemForm">
+                    <div class="form-group">
+                        <label for="itemName"><i class="fas fa-tag"></i> Item Name</label>
+                        <input type="text" id="itemName" class="form-control" placeholder="Enter Item Name " required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="itemDescription"><i class="fas fa-align-left"></i> Description</label>
+                        <textarea id="itemDescription" class="form-control" placeholder="Describe the item in detail..." required></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><i class="fas fa-image"></i> Upload Image</label>
+                        <div class="image-upload-container" id="imageUploadContainer">
+                            <div class="image-upload-icon">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                            </div>
+                            <div class="image-upload-text">
+                                <h3>Drag & Drop or Click to Upload</h3>
+                                <p>Supported formats: JPG, PNG, GIF, WEBP (Max 5MB)</p>
+                                <button type="button" class="btn btn-secondary" id="browseBtn">
+                                    <i class="fas fa-folder-open"></i> Browse Files
+                                </button>
+                            </div>
+                            <input type="file" id="imageInput" accept="image/*" style="display: none;">
+                            <div class="file-info" id="fileInfo"></div>
+                        </div>
+                        
+                        <div class="image-preview" id="imagePreview">
+                            <h4>Image Preview</h4>
+                            <img id="previewImage" src="" alt="Image Preview">
+                            <div style="margin-top: 15px;">
+                                <button type="button" class="btn btn-danger btn-sm" id="removeImageBtn">
+                                    <i class="fas fa-trash"></i> Remove Image
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="submit" id="addBtn" class="btn btn-primary">
+                            <i class="fas fa-plus-circle"></i> Add Item
+                        </button>
+                        <button type="button" id="updateBtn" class="btn btn-success" style="display: none;">
+                            <i class="fas fa-sync-alt"></i> Update Item
+                        </button>
+                        <button type="button" id="cancelBtn" class="btn btn-warning" style="display: none;">
+                            <i class="fas fa-times"></i> Cancel
+                        </button>
+                        <button type="button" id="clearAllBtn" class="btn btn-danger">
+                            <i class="fas fa-trash-alt"></i> Clear All Items
+                        </button>
+                    </div>
+                </form>
+                
+                <div class="items-list" id="itemsList">
+                    <div id="loadingSpinner" class="spinner"></div>
+                </div>
+            </section>
+            
+            <!-- Search Item Section -->
+            <section class="section">
+                <h2 class="section-title">
+                    <i class="fas fa-search"></i> Search Items
+                </h2>
+                
+                <div class="search-container">
+                    <div class="search-box">
+                        <input type="text" id="searchInput" class="form-control" placeholder="Type item name to search...">
+                        <div class="search-icon">
+                            <i class="fas fa-search"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="search-results">
+                    <div class="no-results" id="noResults">
+                        <i class="fas fa-search"></i>
+                        <h3>No items found</h3>
+                        <p>Try searching for an item by name, or add items in the left panel</p>
+                    </div>
+                    
+                    <div class="result-card" id="resultCard">
+                        <h2 id="resultName" class="item-name">Item Name</h2>
+                        <div class="result-image-container">
+                            <img id="resultImage" src="" alt="Item Image" class="result-image">
+                        </div>
+                        <p id="resultDescription" class="item-description">Item description will appear here</p>
+                        <div class="item-meta">
+                            <small>Last updated: <span id="resultDate">-</span></small>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="info-box" style="margin-top: 40px; padding: 20px; background: linear-gradient(135deg, #f0f8ff 0%, #e6f7ff 100%); border-radius: var(--border-radius);">
+                    <h3 style="color: var(--primary); margin-bottom: 10px;"><i class="fas fa-info-circle"></i> Firebase Database</h3>
+                    <ul style="margin-left: 20px; line-height: 1.8; color: var(--gray);">
+                        <li>Items are stored in Firebase Firestore database</li>
+                        <li>Images are stored as Base64 strings in the database</li>
+                        <li>Real-time updates across all connected devices</li>
+                        <li>Data persists in the cloud and survives browser reloads</li>
+                        <li>No local storage limitations</li>
+                    </ul>
+                </div>
+            </section>
+        </div>
+        
+        <footer>
+            <p>&copy; Item Catalog <span id="currentYear"></span> | Powered by Aravinda Deshan.</p>
+            <p style="margin-top: 5px; font-size: 0.85rem;">All Right Reseved </p>
+        </footer>
+    </div>
+
+    <script>
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyD_AHHwXpt3jG6mLLFhp_xCztD8hSYYePE",
+            authDomain: "cataloge-29628.firebaseapp.com",
+            projectId: "cataloge-29628",
+            storageBucket: "cataloge-29628.firebasestorage.app",
+            messagingSenderId: "725882308514",
+            appId: "1:725882308514:web:2b37f76ea3b50e432dd4fb",
+            measurementId: "G-HYP3QQ9ZCS"
+        };
+
+        // Initialize Firebase
+        const app = firebase.initializeApp(firebaseConfig);
+        const analytics = firebase.analytics();
+        const db = firebase.firestore();
+        
+        // DOM Elements
+        const itemForm = document.getElementById('itemForm');
+        const itemNameInput = document.getElementById('itemName');
+        const itemDescriptionInput = document.getElementById('itemDescription');
+        const imageUploadContainer = document.getElementById('imageUploadContainer');
+        const imageInput = document.getElementById('imageInput');
+        const browseBtn = document.getElementById('browseBtn');
+        const previewImage = document.getElementById('previewImage');
+        const imagePreview = document.getElementById('imagePreview');
+        const fileInfo = document.getElementById('fileInfo');
+        const removeImageBtn = document.getElementById('removeImageBtn');
+        const addBtn = document.getElementById('addBtn');
+        const updateBtn = document.getElementById('updateBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+        const itemsList = document.getElementById('itemsList');
+        const searchInput = document.getElementById('searchInput');
+        const resultCard = document.getElementById('resultCard');
+        const resultName = document.getElementById('resultName');
+        const resultImage = document.getElementById('resultImage');
+        const resultDescription = document.getElementById('resultDescription');
+        const resultDate = document.getElementById('resultDate');
+        const noResults = document.getElementById('noResults');
+        const itemCount = document.getElementById('itemCount');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const connectionStatus = document.getElementById('connectionStatus');
+        const statusText = document.getElementById('statusText');
+        const statusDot = connectionStatus.querySelector('.status-dot');
+
+        // Application state
+        let items = [];
+        let editItemId = null;
+        let currentImageBase64 = null;
+        let currentFileName = null;
+        let unsubscribe = null;
+
+        // Initialize the app
+        function init() {
+            // Set current year in footer
+            document.getElementById('currentYear').textContent = new Date().getFullYear();
+            
+            // Set up Firebase connection monitoring
+            monitorFirebaseConnection();
+            
+            // Event listeners
+            itemForm.addEventListener('submit', handleFormSubmit);
+            browseBtn.addEventListener('click', () => imageInput.click());
+            imageInput.addEventListener('change', handleImageSelect);
+            removeImageBtn.addEventListener('click', removeImage);
+            updateBtn.addEventListener('click', updateItem);
+            cancelBtn.addEventListener('click', cancelEdit);
+            clearAllBtn.addEventListener('click', clearAllItems);
+            searchInput.addEventListener('input', handleSearch);
+            
+            // Drag and drop events
+            imageUploadContainer.addEventListener('dragover', handleDragOver);
+            imageUploadContainer.addEventListener('dragleave', handleDragLeave);
+            imageUploadContainer.addEventListener('drop', handleDrop);
+            
+            // Load items from Firebase
+            loadItemsFromFirebase();
+            
+            // Set up real-time listener
+            setupRealtimeListener();
+        }
+
+        // Monitor Firebase connection status
+        function monitorFirebaseConnection() {
+            db.enableNetwork()
+                .then(() => {
+                    updateConnectionStatus(true);
+                })
+                .catch((error) => {
+                    console.error("Error enabling network:", error);
+                    updateConnectionStatus(false);
+                });
+
+            // Listen for connection state changes
+            firebase.firestore().enableNetwork()
+                .then(() => {
+                    db.onSnapshot(() => {}, 
+                        (error) => {
+                            if (error.code === 'unavailable') {
+                                updateConnectionStatus(false);
+                            }
+                        },
+                        () => {
+                            updateConnectionStatus(true);
+                        }
+                    );
+                });
+        }
+
+        // Update connection status UI
+        function updateConnectionStatus(connected) {
+            if (connected) {
+                connectionStatus.classList.remove('disconnected');
+                connectionStatus.classList.add('connected');
+                statusDot.classList.remove('disconnected');
+                statusDot.classList.add('connected');
+                statusText.textContent = 'Connected to Firebase';
+            } else {
+                connectionStatus.classList.remove('connected');
+                connectionStatus.classList.add('disconnected');
+                statusDot.classList.remove('connected');
+                statusDot.classList.add('disconnected');
+                statusText.textContent = 'Disconnected from Firebase';
+            }
+        }
+
+        // Set up real-time listener for items
+        function setupRealtimeListener() {
+            unsubscribe = db.collection('items').orderBy('createdAt', 'desc')
+                .onSnapshot((snapshot) => {
+                    items = [];
+                    snapshot.forEach((doc) => {
+                        const item = doc.data();
+                        item.id = doc.id;
+                        items.push(item);
+                    });
+                    
+                    renderItemsList();
+                    updateItemCount();
+                    
+                    // Hide loading spinner
+                    loadingSpinner.style.display = 'none';
+                    
+                    // If we were searching, update search results
+                    if (searchInput.value.trim() !== '') {
+                        handleSearch();
+                    }
+                }, (error) => {
+                    console.error("Error in real-time listener:", error);
+                    showNotification("Error loading items from Firebase", "danger");
+                    updateConnectionStatus(false);
+                });
+        }
+
+        // Load items from Firebase
+        function loadItemsFromFirebase() {
+            loadingSpinner.style.display = 'block';
+        }
+
+        // Save items to Firebase
+        async function saveItemToFirebase(item, isUpdate = false) {
+            try {
+                if (isUpdate) {
+                    await db.collection('items').doc(item.id).update({
+                        name: item.name,
+                        image: item.image,
+                        description: item.description,
+                        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                } else {
+                    await db.collection('items').add({
+                        name: item.name,
+                        image: item.image,
+                        description: item.description,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                }
+                return true;
+            } catch (error) {
+                console.error("Error saving item to Firebase:", error);
+                showNotification("Error saving item to database", "danger");
+                return false;
+            }
+        }
+
+        // Delete item from Firebase
+        async function deleteItemFromFirebase(itemId) {
+            try {
+                await db.collection('items').doc(itemId).delete();
+                return true;
+            } catch (error) {
+                console.error("Error deleting item from Firebase:", error);
+                showNotification("Error deleting item from database", "danger");
+                return false;
+            }
+        }
+
+        // Handle image selection via file input
+        function handleImageSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            processImageFile(file);
+        }
+
+        // Handle drag over event
+        function handleDragOver(event) {
+            event.preventDefault();
+            imageUploadContainer.classList.add('dragover');
+        }
+
+        // Handle drag leave event
+        function handleDragLeave(event) {
+            event.preventDefault();
+            imageUploadContainer.classList.remove('dragover');
+        }
+
+        // Handle drop event
+        function handleDrop(event) {
+            event.preventDefault();
+            imageUploadContainer.classList.remove('dragover');
+            
+            const files = event.dataTransfer.files;
+            if (files.length > 0) {
+                processImageFile(files[0]);
+            }
+        }
+
+        // Process image file and convert to Base64
+        function processImageFile(file) {
+            // Check if file is an image
+            if (!file.type.startsWith('image/')) {
+                showNotification("Please select an image file (JPG, PNG, GIF, etc.)", "danger");
+                imageUploadContainer.classList.add('shake');
+                setTimeout(() => imageUploadContainer.classList.remove('shake'), 500);
+                return;
+            }
+            
+            // Check file size (max 5MB)
+            if (file.size > 5 * 1024 * 1024) {
+                showNotification("Image size should be less than 5MB", "danger");
+                return;
+            }
+            
+            currentFileName = file.name;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                currentImageBase64 = e.target.result;
+                previewImage.src = currentImageBase64;
+                imagePreview.style.display = 'block';
+                fileInfo.innerHTML = `<strong>Selected file:</strong> ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+                showNotification("Image uploaded successfully!", "success");
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Remove selected image
+        function removeImage() {
+            currentImageBase64 = null;
+            currentFileName = null;
+            previewImage.src = '';
+            imagePreview.style.display = 'none';
+            fileInfo.innerHTML = '';
+            imageInput.value = '';
+        }
+
+        // Handle form submission (add new item)
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            
+            if (editItemId !== null) {
+                updateItem();
+                return;
+            }
+            
+            // Validate that an image is selected
+            if (!currentImageBase64) {
+                showNotification("Please upload an image for the item", "danger");
+                imageUploadContainer.classList.add('shake');
+                setTimeout(() => imageUploadContainer.classList.remove('shake'), 500);
+                return;
+            }
+            
+            const newItem = {
+                name: itemNameInput.value.trim(),
+                image: currentImageBase64,
+                description: itemDescriptionInput.value.trim(),
+                date: new Date().toLocaleDateString()
+            };
+            
+            // Show loading state
+            addBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Adding...';
+            addBtn.disabled = true;
+            
+            // Save to Firebase
+            const success = await saveItemToFirebase(newItem);
+            
+            if (success) {
+                clearForm();
+                showNotification("Item added successfully to Firebase!", "success");
+                
+                // Track event with analytics
+                analytics.logEvent('item_added', {
+                    item_name: newItem.name
+                });
+            }
+            
+            // Reset button
+            addBtn.innerHTML = '<i class="fas fa-plus-circle"></i> Add Item';
+            addBtn.disabled = false;
+        }
+
+        // Render the items list
+        function renderItemsList() {
+            if (items.length === 0) {
+                itemsList.innerHTML = `
+                    <div style="text-align: center; padding: 50px 20px; color: var(--gray);">
+                        <i class="fas fa-box-open" style="font-size: 4rem; opacity: 0.5; margin-bottom: 20px;"></i>
+                        <h3>Your catalog is empty</h3>
+                        <p>Add your first item using the form above</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            itemsList.innerHTML = items.map(item => `
+                <div class="item-card" data-id="${item.id}">
+                    <div class="item-header">
+                        <h3 class="item-name">${item.name}</h3>
+                        <div class="item-actions">
+                            <button class="btn btn-warning btn-sm" onclick="editItem('${item.id}')">
+                                <i class="fas fa-edit"></i> Edit
+                            </button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteItem('${item.id}')">
+                                <i class="fas fa-trash-alt"></i> Delete
+                            </button>
+                        </div>
+                    </div>
+                    <div class="item-image-container">
+                        <img src="${item.image}" alt="${item.name}" class="item-image">
+                    </div>
+                    <p class="item-description">${item.description}</p>
+                    <div class="item-meta">
+                        <small>Added: ${item.date || 'Unknown'}</small>
+                        <small>ID: ${item.id.slice(-6)}</small>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Update item count display
+        function updateItemCount() {
+            itemCount.textContent = `${items.length} ${items.length === 1 ? 'item' : 'items'}`;
+        }
+
+        // Edit an item
+        function editItem(id) {
+            const item = items.find(item => item.id === id);
+            if (!item) return;
+            
+            itemNameInput.value = item.name;
+            itemDescriptionInput.value = item.description;
+            currentImageBase64 = item.image;
+            previewImage.src = item.image;
+            imagePreview.style.display = 'block';
+            fileInfo.innerHTML = `<strong>Current image:</strong> Item image`;
+            editItemId = id;
+            
+            // Change button visibility
+            addBtn.style.display = 'none';
+            updateBtn.style.display = 'flex';
+            cancelBtn.style.display = 'flex';
+            
+            // Scroll to form
+            itemNameInput.focus();
+            
+            showNotification("Editing item: " + item.name, "success");
+        }
+
+        // Update an existing item
+        async function updateItem() {
+            if (editItemId === null) return;
+            
+            const itemIndex = items.findIndex(item => item.id === editItemId);
+            if (itemIndex === -1) return;
+            
+            // Keep the existing image if no new image was uploaded
+            const imageToUse = currentImageBase64 || items[itemIndex].image;
+            
+            const updatedItem = {
+                id: editItemId,
+                name: itemNameInput.value.trim(),
+                image: imageToUse,
+                description: itemDescriptionInput.value.trim(),
+                date: new Date().toLocaleDateString()
+            };
+            
+            // Show loading state
+            updateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating...';
+            updateBtn.disabled = true;
+            
+            // Update in Firebase
+            const success = await saveItemToFirebase(updatedItem, true);
+            
+            if (success) {
+                clearForm();
+                cancelEdit();
+                showNotification("Item updated successfully in Firebase!", "success");
+                
+                // Track event with analytics
+                analytics.logEvent('item_updated', {
+                    item_id: updatedItem.id,
+                    item_name: updatedItem.name
+                });
+            }
+            
+            // Reset button
+            updateBtn.innerHTML = '<i class="fas fa-sync-alt"></i> Update Item';
+            updateBtn.disabled = false;
+        }
+
+        // Cancel editing
+        function cancelEdit() {
+            clearForm();
+            editItemId = null;
+            addBtn.style.display = 'flex';
+            updateBtn.style.display = 'none';
+            cancelBtn.style.display = 'none';
+        }
+
+        // Delete an item
+        async function deleteItem(id) {
+            if (!confirm('Are you sure you want to delete this item?')) return;
+            
+            const itemIndex = items.findIndex(item => item.id === id);
+            if (itemIndex === -1) return;
+            
+            const itemName = items[itemIndex].name;
+            
+            // Animate removal
+            const itemCard = document.querySelector(`[data-id="${id}"]`);
+            if (itemCard) {
+                itemCard.style.transform = 'translateX(100px)';
+                itemCard.style.opacity = '0';
+                
+                setTimeout(async () => {
+                    // Delete from Firebase
+                    const success = await deleteItemFromFirebase(id);
+                    
+                    if (success) {
+                        showNotification(`"${itemName}" deleted successfully from Firebase!`, "danger");
+                        
+                        // Track event with analytics
+                        analytics.logEvent('item_deleted', {
+                            item_id: id,
+                            item_name: itemName
+                        });
+                    }
+                    
+                    // Clear search result if deleted item was displayed
+                    if (searchInput.value.trim() !== '') {
+                        handleSearch();
+                    }
+                }, 300);
+            }
+        }
+
+        // Clear all items
+        async function clearAllItems() {
+            if (items.length === 0) return;
+            
+            if (!confirm('Are you sure you want to delete ALL items? This action cannot be undone.')) return;
+            
+            // Show loading state
+            clearAllBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Deleting...';
+            clearAllBtn.disabled = true;
+            
+            // Delete all items from Firebase
+            let deleteCount = 0;
+            const batch = db.batch();
+            
+            items.forEach(item => {
+                const itemRef = db.collection('items').doc(item.id);
+                batch.delete(itemRef);
+                deleteCount++;
+            });
+            
+            try {
+                await batch.commit();
+                showNotification(`${deleteCount} items deleted successfully from Firebase!`, "danger");
+                
+                // Track event with analytics
+                analytics.logEvent('all_items_deleted', {
+                    item_count: deleteCount
+                });
+            } catch (error) {
+                console.error("Error deleting all items:", error);
+                showNotification("Error deleting items from database", "danger");
+            }
+            
+            // Reset button
+            clearAllBtn.innerHTML = '<i class="fas fa-trash-alt"></i> Clear All Items';
+            clearAllBtn.disabled = false;
+        }
+
+        // Clear the form
+        function clearForm() {
+            itemNameInput.value = '';
+            itemDescriptionInput.value = '';
+            removeImage();
+            itemNameInput.focus();
+        }
+
+        // Handle search input
+        function handleSearch() {
+            const searchTerm = searchInput.value.trim().toLowerCase();
+            
+            if (searchTerm === '') {
+                clearSearchResults();
+                return;
+            }
+            
+            const foundItem = items.find(item => 
+                item.name.toLowerCase().includes(searchTerm)
+            );
+            
+            if (foundItem) {
+                displaySearchResult(foundItem);
+            } else {
+                showNoResults();
+            }
+        }
+
+        // Display search result
+        function displaySearchResult(item) {
+            resultName.textContent = item.name;
+            resultImage.src = item.image;
+            resultImage.alt = item.name;
+            resultDescription.textContent = item.description;
+            resultDate.textContent = item.date || 'Unknown';
+            
+            resultCard.classList.add('active');
+            noResults.classList.remove('active');
+            
+            // Animate the result card
+            resultCard.style.animation = 'none';
+            setTimeout(() => {
+                resultCard.style.animation = 'fadeIn 0.8s ease';
+            }, 10);
+            
+            // Track search event with analytics
+            analytics.logEvent('search', {
+                search_term: searchInput.value.trim(),
+                search_result_found: true
+            });
+        }
+
+        // Show no results message
+        function showNoResults() {
+            resultCard.classList.remove('active');
+            noResults.classList.add('active');
+            
+            // Track search event with analytics
+            analytics.logEvent('search', {
+                search_term: searchInput.value.trim(),
+                search_result_found: false
+            });
+        }
+
+        // Clear search results
+        function clearSearchResults() {
+            resultCard.classList.remove('active');
+            noResults.classList.remove('active');
+            searchInput.value = '';
+        }
+
+        // Show notification
+        function showNotification(message, type) {
+            // Remove any existing notification
+            const existingNotification = document.querySelector('.notification');
+            if (existingNotification) {
+                existingNotification.remove();
+            }
+            
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.innerHTML = `
+                <span>${message}</span>
+                <button onclick="this.parentElement.remove()">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // Auto remove after 4 seconds
+            setTimeout(() => {
+                if (notification.parentElement) {
+                    notification.remove();
+                }
+            }, 4000);
+        }
+
+        // Initialize the app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
